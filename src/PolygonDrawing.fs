@@ -76,14 +76,48 @@ let addUndoRedo (updateFunction : Msg -> Model -> Model) (msg : Msg) (model : Mo
     | Undo -> 
         // TODO implement undo logics, HINT: restore the model stored in past, and replace the current
         // state with it.
-        model
+        match model.past with 
+            | Some p -> 
+                {p with 
+                    future = Some model
+                }
+            | None -> 
+                {model with 
+                    mousePos = None
+                    future = Some model
+                    currentPolygon = None
+                }
     | Redo -> 
-        // TODO: same as undo
-        model
-    | _ -> 
-        // use the provided update function for all remaining messages
-        { updateFunction msg model with past = Some model }
+        match model.future with
+            | Some f -> 
+                {f with 
+                    past = Some model
+                }
+            | None -> model
+    | AddPoint p ->
 
+        match model.currentPolygon with
+            | Some polyLine -> 
+                {model with
+                    currentPolygon = Some (p::polyLine)
+                    future = None
+                    past = Some model
+                }
+                
+            | None -> 
+                {model with
+                    currentPolygon = Some [p]
+                    future = Some model
+                    past = None
+                }
+    | FinishPolygon ->
+        match model.currentPolygon with
+            | None -> model
+            | Some pol -> 
+                {model with
+                    finishedPolygons = pol :: model.finishedPolygons
+                    currentPolygon = None
+                }
 
 let update (msg : Msg) (model : Model)  =
     let newModel = addUndoRedo updateModel msg model
